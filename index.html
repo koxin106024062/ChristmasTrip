@@ -1,0 +1,661 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="theme-color" content="#C76A66">
+    <meta name="application-name" content="Xmas Trip">
+    <meta name="apple-mobile-web-app-title" content="Xmas Trip">
+    <link rel="apple-touch-icon" href="banner.jpeg">
+    <link rel="icon" type="image/jpeg" href="banner.jpeg">
+    <title>Christmas Trip 2024</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://unpkg.com/vue@3/dist/vue.global.js"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link href="https://fonts.googleapis.com/css2?family=Mountains+of+Christmas:wght@400;700&family=Noto+Sans+TC:wght@300;400;500;700&display=swap" rel="stylesheet">
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        christmas: { red: '#C76A66', green: '#607D8B', gold: '#EBCB8B', cream: '#F5F7FA', dark: '#3E4E59' }
+                    },
+                    fontFamily: {
+                        display: ['"Mountains of Christmas"', 'cursive'],
+                        body: ['"Noto Sans TC"', 'sans-serif'],
+                    },
+                    boxShadow: {
+                        'card': '0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06)',
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        body { background-color: #FDFBF7; font-family: 'Noto Sans TC', sans-serif; -webkit-tap-highlight-color: transparent; overscroll-behavior-y: none; }
+        .hide-scrollbar::-webkit-scrollbar { display: none; }
+        .hide-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+        .bg-banner-gradient { background: linear-gradient(to bottom, rgba(0,0,0,0.1), rgba(62, 78, 89, 0.4)); }
+        @keyframes fade-in { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+        .animate-fade-in { animation: fade-in 0.3s ease-out forwards; }
+        /* Custom Input Styles for seamless editing */
+        .edit-input { background: transparent; border-bottom: 1px border-dashed transparent; transition: all 0.2s; width: 100%; }
+        .edit-input:focus { outline: none; border-bottom-color: #607D8B; background: rgba(255,255,255,0.5); }
+    </style>
+</head>
+<body class="text-christmas-dark">
+    <div id="app" class="max-w-md mx-auto min-h-screen bg-christmas-cream relative shadow-2xl overflow-hidden">
+        <header class="relative z-0">
+            <div class="h-[250px] w-full relative overflow-hidden rounded-b-[40px] shadow-lg">
+                <img :src="bannerImage" @error="handleImageError" class="w-full h-full object-cover transition-opacity duration-500" alt="Banner">
+                <div class="absolute inset-0 bg-banner-gradient"></div>
+                <div class="absolute top-8 left-6 text-white drop-shadow-md">
+                    <h1 class="font-display text-4xl font-bold tracking-wider text-christmas-gold mb-1">Christmas Trip</h1>
+                    <p class="text-sm opacity-90 font-light tracking-widest uppercase">Seattle & Vancouver</p>
+                </div>
+                <div class="absolute bottom-4 right-4 flex space-x-2 z-20">
+                    <button v-for="tab in tabs" :key="tab.id" @click="currentTab = tab.id" :class="['w-12 h-12 rounded-full flex items-center justify-center text-lg shadow-float transition-all duration-300 transform hover:scale-105 border-2', currentTab === tab.id ? 'bg-christmas-red text-white border-white scale-110' : 'bg-white/90 text-christmas-green border-transparent backdrop-blur-sm']"><i :class="tab.icon"></i></button>
+                </div>
+            </div>
+        </header>
+
+        <main class="-mt-6 relative z-10 pb-24 px-4 min-h-[600px]">
+            <!-- Tab 1: Schedule -->
+            <div v-if="currentTab === 'schedule'" class="animate-fade-in">
+                <div class="bg-white rounded-2xl p-4 shadow-card mb-4 mt-10 flex items-center justify-between border-l-4 border-christmas-gold">
+                    <div class="flex items-center space-x-3">
+                        <div class="text-3xl text-christmas-gold"><i :class="currentWeather.icon"></i></div>
+                        <div><p class="font-bold text-gray-700">{{ currentWeather.temp }}°C</p><p class="text-xs text-gray-400">體感 {{ currentWeather.feelsLike }}°C</p></div>
+                    </div>
+                    <div class="text-right"><p class="text-sm font-bold text-christmas-green">{{ currentCity }}</p><p class="text-xs text-gray-400">{{ currentDateDisplay }}</p></div>
+                </div>
+
+                <div class="flex overflow-x-auto hide-scrollbar space-x-3 mb-6 pb-2">
+                    <div v-for="(day, index) in schedule" :key="index" @click="selectedDayIndex = index" :class="['flex-shrink-0 w-16 h-20 rounded-2xl flex flex-col items-center justify-center cursor-pointer transition-all border-2', selectedDayIndex === index ? 'bg-christmas-green border-christmas-green text-white shadow-lg transform -translate-y-1' : 'bg-white border-transparent text-gray-400']">
+                        <span class="text-xs font-bold uppercase">{{ getDayName(day.date) }}</span>
+                        <span class="text-2xl font-display mt-1">{{ getDayNumber(day.date) }}</span>
+                    </div>
+                </div>
+
+                <div class="space-y-4">
+                    <div v-for="(item, index) in currentDaySchedule.items" :key="item.id" class="relative group">
+                        <div v-if="index > 0" class="flex justify-center items-center py-2 opacity-60 cursor-pointer hover:opacity-100 transition-opacity" @click.stop="editItem(item, index)">
+                             <div class="h-6 w-0.5 bg-gray-300 absolute -top-4 left-8 z-0"></div>
+                             <span class="bg-gray-100 text-gray-500 text-[10px] px-2 py-1 rounded-full z-10 flex items-center shadow-sm border border-gray-200">
+                                <i :class="getTransportIcon(item.transportType)" class="mr-1"></i>{{ item.travelTime || '15 min' }}<i class="fas fa-pen ml-1 text-[8px] text-gray-300"></i>
+                             </span>
+                        </div>
+
+                        <div class="bg-white rounded-2xl p-4 shadow-card flex items-start space-x-4 border border-gray-100 relative overflow-hidden">
+                            <div :class="['absolute left-0 top-0 bottom-0 w-1.5', getCategoryColor(item.category)]"></div>
+                            <div class="flex-shrink-0 w-10 h-10 rounded-full bg-gray-50 flex items-center justify-center text-lg text-gray-600 font-display font-bold border border-gray-200 mt-1">
+                                <span v-if="item.category === 'flight'"><i class="fas fa-plane"></i></span>
+                                <span v-else-if="index === 0 && item.category === 'hotel'"><i class="fas fa-home"></i></span>
+                                <span v-else>{{ index + 1 }}</span>
+                            </div>
+                            
+                            <div class="flex-1 min-w-0 cursor-pointer pt-1" @click="openMap(item.name, item.url)">
+                                <div class="flex justify-between items-start">
+                                    <div class="flex-1 min-w-0 pr-2">
+                                        <h3 class="font-bold text-christmas-dark text-lg leading-tight">{{ item.name }}</h3>
+                                        <div class="flex items-center text-xs text-christmas-red font-medium mt-1">
+                                            <i class="far fa-clock mr-1"></i><span>{{ item.time || '時間未定' }}</span>
+                                        </div>
+                                    </div>
+                                    
+                                    <div class="flex flex-col space-y-1 ml-1" @click.stop>
+                                        <button @click="moveItem(index, -1)" v-if="index > 0" class="text-gray-300 hover:text-christmas-green p-1 w-6 h-6 flex items-center justify-center rounded-full hover:bg-gray-50"><i class="fas fa-chevron-up text-xs"></i></button>
+                                        <button @click="moveItem(index, 1)" v-if="index < currentDaySchedule.items.length - 1" class="text-gray-300 hover:text-christmas-green p-1 w-6 h-6 flex items-center justify-center rounded-full hover:bg-gray-50"><i class="fas fa-chevron-down text-xs"></i></button>
+                                    </div>
+                                </div>
+
+                                <div class="text-sm text-gray-500 space-y-1 mt-2">
+                                    <p v-if="item.category === 'flight'" class="bg-blue-50 text-blue-800 p-2 rounded-lg text-xs">{{ item.note }}</p>
+                                    <p v-else class="whitespace-pre-line">{{ item.note }}</p>
+                                    <p v-if="item.ticket" class="text-xs text-christmas-gold font-bold"><i class="fas fa-ticket-alt mr-1"></i>門票: {{ item.ticket }}</p>
+                                </div>
+                            </div>
+                            
+                            <button @click.stop="editItem(item, index)" class="absolute top-2 right-2 text-gray-300 hover:text-gray-500 p-1 w-6 h-6 flex items-center justify-center"><i class="fas fa-ellipsis-v text-xs"></i></button>
+                        </div>
+                    </div>
+                    <div v-if="currentDaySchedule.items.length === 0" class="text-center py-10 text-gray-400"><i class="fas fa-snowflake text-4xl mb-3 opacity-30 animate-pulse"></i><p>這天還沒有行程安排喔！</p></div>
+                </div>
+                <button @click="openAddModal" class="fixed bottom-6 right-6 w-14 h-14 bg-christmas-green text-white rounded-full shadow-2xl flex items-center justify-center text-2xl hover:bg-[#4A6C6F] transition-colors z-20"><i class="fas fa-plus"></i></button>
+            </div>
+
+            <!-- Tab 2: Info -->
+            <div v-if="currentTab === 'info'" class="space-y-6 pt-4 animate-fade-in">
+                <a href="https://drive.google.com/drive/folders/185KIG5erlLIITiSshHRa1IAxwgxxhm3n?usp=sharing" target="_blank" class="block w-full bg-gradient-to-r from-christmas-green to-[#4A6C6F] p-6 mt-10 rounded-2xl shadow-lg flex items-center justify-between transition-all active:scale-95 text-white">
+                    <div>
+                        <p class="text-sm opacity-80 mb-1">美國簽證</p>
+                        <h2 class="text-3xl font-display tracking-widest">ESTA</h2>
+                    </div>
+                    <div class="text-4xl opacity-30"><i class="fas fa-passport"></i></div>
+                </a>
+
+                <div class="grid grid-cols-2 gap-4">
+                    <div v-for="(info, idx) in infoItems" :key="idx" @click="activeInfo = activeInfo === idx ? null : idx" :class="['p-4 rounded-2xl shadow-card cursor-pointer transition-all', activeInfo === idx ? 'bg-christmas-red text-white' : 'bg-white text-christmas-dark']"><i :class="[info.icon, 'text-2xl mb-2 block']"></i><span class="font-bold text-sm">{{ info.title }}</span></div>
+                </div>
+                
+                <div v-if="activeInfo !== null" class="bg-white rounded-2xl p-5 shadow-lg border border-gray-100 mb-20">
+                    <h3 class="font-bold text-lg text-christmas-green mb-4 border-b pb-2 flex items-center"><i :class="infoItems[activeInfo].icon" class="mr-2"></i>{{ infoItems[activeInfo].title }}</h3>
+                    
+                    <div v-if="infoItems[activeInfo].id === 'bus'" class="space-y-6">
+                        <a href="https://drive.google.com/drive/u/1/folders/1LD9zkOU-mty1Udjgkvtk6rfEqRUJELtS" target="_blank" class="block w-full text-center bg-white border border-christmas-green text-christmas-green py-2 rounded-lg text-sm font-bold hover:bg-christmas-green hover:text-white transition-colors mb-4"><i class="fas fa-ticket-alt mr-1"></i> 查看巴士車票</a>
+                        <div class="bg-gray-50 p-4 rounded-xl border-l-4 border-christmas-green"><h4 class="font-bold text-christmas-dark mb-2">🚌 去程：西雅圖 ⮕ 溫哥華</h4><div class="text-sm text-gray-600 space-y-1 mb-3"><p><span class="font-bold text-christmas-red">12/23</span> FLIXBUS 2115</p><p>07:30 西雅圖 ⮕ 溫哥華</p><p class="text-xs text-gray-400">車程時間：4 小時</p><p class="text-xs text-gray-400">座位：7A、7B</p></div><div class="mt-3 text-xs text-gray-500 bg-gray-100 p-2 rounded"><p>🧳 托運：1件 / 每件23kg(50磅)</p><p>🎒 手提：7kg (15磅)</p></div><a href="https://www.google.com/maps/search/?api=1&query=Greyhound:+Bus+Station+Seattle,+Washington" target="_blank" class="block mt-3 text-xs text-christmas-green hover:underline"><i class="fas fa-map-marker-alt mr-1"></i> 西雅圖巴士站 (Greyhound Bus Station)</a></div>
+                        <div class="bg-gray-50 p-4 rounded-xl border-l-4 border-christmas-red"><h4 class="font-bold text-christmas-dark mb-2">🚌 回程：溫哥華 ⮕ 西雅圖</h4><div class="text-sm text-gray-600 space-y-1 mb-3"><p><span class="font-bold text-christmas-red">12/26</span> FLIXBUS 2115</p><p>07:00 溫哥華 ⮕ 西雅圖華盛頓大學</p><p class="text-xs text-gray-400">車程時間：3.5 小時</p><p class="text-xs text-gray-400">座位：7A、7B</p></div><div class="mt-3 text-xs text-gray-500 bg-gray-100 p-2 rounded"><p>🧳 托運：1件 / 每件23kg(50磅)</p><p>🎒 手提：7kg (15磅)</p></div><a href="https://www.google.com/maps/search/?api=1&query=Vancouver+Bus+Station+Vancouver,+BC" target="_blank" class="block mt-3 text-xs text-christmas-red hover:underline"><i class="fas fa-map-marker-alt mr-1"></i> 溫哥華巴士站 (Vancouver Bus Station)</a></div>
+                    </div>
+
+                    <div v-else-if="infoItems[activeInfo].id === 'flight'" class="space-y-6">
+                        <div class="bg-gray-50 p-4 rounded-xl border-l-4 border-christmas-green"><h4 class="font-bold text-christmas-dark mb-2">🛫 去程 (Outbound)</h4><div class="text-sm text-gray-600 space-y-1 mb-3"><p><span class="font-bold text-christmas-red">12/20</span> JX032</p><p>20:30 桃園T2 ⮕ 15:05 西雅圖</p><p class="text-xs text-gray-400">飛行時間：10 小時 35 分鐘</p></div><a href="https://drive.google.com/drive/folders/1xBBBFwYAI2AoJDDZvBKBnfJOaNQwKOO5?usp=drive_link" target="_blank" class="block w-full text-center bg-white border border-christmas-green text-christmas-green py-2 rounded-lg text-sm font-bold hover:bg-christmas-green hover:text-white transition-colors"><i class="fab fa-google-drive mr-1"></i> 查看電子機票</a><div class="mt-3 text-xs text-gray-500 bg-gray-100 p-2 rounded"><p>🧳 托運：1件 / 每件23kg(50磅)</p><p>🎒 手提：7kg (15磅)</p></div></div>
+                        <div class="bg-gray-50 p-4 rounded-xl border-l-4 border-christmas-red"><h4 class="font-bold text-christmas-dark mb-2">🛬 回程 (Inbound)</h4><div class="text-sm text-gray-600 space-y-1 mb-3"><p><span class="font-bold text-christmas-red">12/30</span> JX031</p><p>23:45 西雅圖 ⮕ 04:55 桃園</p><p class="text-xs text-gray-400">飛行時間：13 小時 10 分鐘</p></div><a href="https://drive.google.com/drive/folders/1xBBBFwYAI2AoJDDZvBKBnfJOaNQwKOO5?usp=drive_link" target="_blank" class="block w-full text-center bg-white border border-christmas-red text-christmas-red py-2 rounded-lg text-sm font-bold hover:bg-christmas-red hover:text-white transition-colors"><i class="fab fa-google-drive mr-1"></i> 查看電子機票</a><div class="mt-3 text-xs text-gray-500 bg-gray-100 p-2 rounded"><p>🧳 托運：2件 / 每件23kg(50磅)</p><p>🎒 手提：7kg (15磅)</p></div></div>
+                    </div>
+                    <div v-else-if="infoItems[activeInfo].id === 'hotel'" class="space-y-4">
+                        <div v-for="(hotel, hIdx) in hotelData" :key="hIdx" class="border border-gray-100 rounded-xl p-3 shadow-sm bg-white relative overflow-hidden">
+                            <div class="absolute top-0 left-0 w-1 h-full bg-christmas-gold"></div>
+                            <div class="pl-3"><div class="flex justify-between items-start mb-1"><span class="text-xs font-bold text-white bg-christmas-green px-2 py-0.5 rounded-full">{{ hotel.date }}</span></div><h4 class="font-bold text-christmas-dark text-lg leading-tight mb-1">{{ hotel.name }}</h4><p class="text-xs text-gray-500 mb-2"><i class="fas fa-map-marker-alt mr-1"></i>{{ hotel.address }}</p><div class="bg-gray-50 p-2 rounded text-xs space-y-1 mb-3"><p class="font-bold text-christmas-red">{{ hotel.price }}</p><p class="text-gray-500">訂單: {{ hotel.orderId }}</p><p class="text-gray-500">確認碼: {{ hotel.confirmId }}</p><div class="flex flex-wrap gap-1 mt-1"><span class="bg-blue-100 text-blue-600 px-1.5 py-0.5 rounded">{{ hotel.chargeDate }} 扣款</span><span class="bg-green-100 text-green-600 px-1.5 py-0.5 rounded">{{ hotel.cancelDate }} 免費取消</span></div></div><a :href="hotel.link" target="_blank" class="flex items-center justify-center w-full bg-gray-800 text-white py-2 rounded-lg text-sm font-bold hover:bg-gray-700 transition-colors"><i class="fas fa-file-invoice mr-2"></i> 飯店明細</a></div>
+                        </div>
+                    </div>
+                    <div v-else-if="infoItems[activeInfo].id === 'car'" class="space-y-4">
+                        <div class="bg-white border border-gray-100 rounded-xl p-4 shadow-sm relative overflow-hidden">
+                            <div class="flex justify-between items-start mb-4"><div><h4 class="text-xl font-display font-bold text-christmas-red">Chevrolet Malibu</h4><p class="text-xs text-gray-400">或同級車款 (Hertz)</p></div><span class="bg-christmas-gold text-white text-xs px-2 py-1 rounded font-bold">已預訂</span></div>
+                            <div class="space-y-4 relative z-10">
+                                <div class="flex items-start space-x-3 cursor-pointer" onclick="window.open('https://www.google.com/maps/search/?api=1&query=Hertz+Car+Rental+Seattle+8th+Avenue', '_blank')"><div class="flex flex-col items-center mt-1"><div class="w-3 h-3 rounded-full bg-christmas-green"></div><div class="w-0.5 h-full bg-gray-200 my-1"></div></div><div><p class="text-xs font-bold text-gray-400">取車 Pick-up (點擊導航)</p><p class="font-bold text-christmas-dark">12/26 11:30</p><p class="text-sm text-gray-600">Hertz - Seattle - 8th Avenue</p><p class="text-xs text-gray-400">Seattle, Washington</p></div></div>
+                                <div class="flex items-start space-x-3 cursor-pointer" onclick="window.open('https://www.google.com/maps/search/?api=1&query=Hertz+Car+Rental+Seatac+International+Airport', '_blank')"><div class="flex flex-col items-center mt-1"><div class="w-3 h-3 rounded-full bg-christmas-red"></div></div><div><p class="text-xs font-bold text-gray-400">還車 Drop-off (點擊導航)</p><p class="font-bold text-christmas-dark">12/30 21:30</p><p class="text-sm text-gray-600">Seatac Airport (SEA)</p><p class="text-xs text-gray-400">SeaTac, Washington</p></div></div>
+                            </div>
+                            <div class="mt-4 pt-4 border-t border-gray-100 grid grid-cols-2 gap-4 text-xs"><div><p class="text-gray-400">訂單編號</p><p class="font-bold text-christmas-dark">763994868</p></div><div><p class="text-gray-400">總費用</p><p class="font-bold text-christmas-dark">NTD $12,639</p></div><div class="col-span-2 bg-yellow-50 p-2 rounded text-yellow-800"><i class="fas fa-exclamation-circle mr-1"></i> 記得加第二駕駛人，已含額外保障</div></div>
+                            <a href="https://drive.google.com/drive/folders/1Bl74VCVcRKuXmv2uBpqRhJ99uW2N7Z73" target="_blank" class="mt-4 flex items-center justify-center w-full bg-christmas-green text-white py-3 rounded-xl text-sm font-bold hover:bg-[#4A6C6F] transition-colors shadow-lg shadow-green-100"><i class="fab fa-google-drive mr-2"></i> 查看租車明細</a>
+                        </div>
+                    </div>
+                    <div v-else v-html="infoItems[activeInfo].content" class="text-sm space-y-2 leading-relaxed whitespace-pre-line"></div>
+                </div>
+            </div>
+
+            <!-- Tab 5: Luggage -->
+            <div v-if="currentTab === 'luggage'" class="pt-4 animate-fade-in">
+                <div class="bg-gradient-to-r from-christmas-green to-[#4A6C6F] rounded-2xl p-6 shadow-lg mb-6 flex items-center justify-between mt-10 text-white">
+                    <div><p class="text-sm opacity-80 mb-1">行李清單</p><h2 class="text-2xl font-display tracking-widest">Packing List</h2></div><div class="text-4xl opacity-20"><i class="fas fa-suitcase"></i></div>
+                </div>
+                <div class="space-y-3 pb-20">
+                    <div v-for="(item, idx) in luggageList" :key="idx" class="bg-white rounded-xl p-4 shadow-sm flex items-center justify-between transition-all duration-300" :class="{'opacity-60 bg-gray-50': item.checked}">
+                        <div class="flex items-center space-x-3 cursor-pointer flex-1" @click="item.checked = !item.checked"><div :class="['w-5 h-5 rounded border flex items-center justify-center transition-colors', item.checked ? 'bg-christmas-green border-christmas-green' : 'border-gray-300']"><i v-if="item.checked" class="fas fa-check text-white text-xs"></i></div><span :class="['text-sm font-medium transition-all', item.checked ? 'line-through text-gray-400' : 'text-christmas-dark']">{{ item.name }}</span></div>
+                        <button @click="deleteLuggageItem(idx)" class="text-gray-300 hover:text-christmas-red p-2"><i class="fas fa-trash-alt"></i></button>
+                    </div>
+                    <div class="flex items-center space-x-2 mt-4 bg-white p-2 rounded-xl shadow-sm border border-gray-100"><input v-model="newLuggageItem" @keyup.enter="saveLuggageItemInline" placeholder="新增物品..." class="flex-1 bg-transparent outline-none px-2 text-sm"><button @click="saveLuggageItemInline" class="bg-christmas-green text-white w-8 h-8 rounded-lg flex items-center justify-center"><i class="fas fa-plus"></i></button></div>
+                </div>
+            </div>
+
+            <!-- Tab 3: Shopping -->
+            <div v-if="currentTab === 'shopping'" class="pt-4 animate-fade-in">
+                <div class="grid grid-cols-2 gap-4 mt-10">
+                    <div v-for="(item, idx) in shoppingList" :key="idx" class="bg-white rounded-2xl p-3 shadow-card relative group">
+                        <div class="h-32 bg-gray-100 rounded-xl mb-2 overflow-hidden flex items-center justify-center relative"><img v-if="item.image" :src="item.image" class="w-full h-full object-cover"><i v-else class="fas fa-gift text-3xl text-gray-300"></i><button @click="deleteShoppingItem(idx)" class="absolute top-1 right-1 bg-christmas-red text-white rounded-full w-6 h-6 flex items-center justify-center text-xs opacity-0 group-hover:opacity-100 transition-opacity"><i class="fas fa-times"></i></button></div>
+                        <h4 class="font-bold text-christmas-dark text-sm">{{ item.name }}</h4><div class="flex items-center text-xs text-gray-400 mt-1"><input type="checkbox" v-model="item.checked" class="mr-1 accent-christmas-green"><span :class="{'line-through': item.checked}">{{ item.checked ? '已購買' : '待買' }}</span></div>
+                    </div>
+                </div>
+                <button @click="openShoppingModal" class="fixed bottom-6 right-6 w-14 h-14 bg-christmas-gold text-white rounded-full shadow-2xl flex items-center justify-center text-2xl hover:bg-[#DFA868] transition-colors z-20"><i class="fas fa-plus"></i></button>
+            </div>
+
+            <!-- Tab 4: Expense -->
+            <div v-if="currentTab === 'expense'" class="pt-4 animate-fade-in">
+                <!-- Currency Converter Widget -->
+                <div class="bg-white rounded-2xl p-4 shadow-card mb-4 mt-10 border-l-4 border-christmas-gold relative overflow-hidden">
+                    <div class="flex items-center space-x-2 mb-3"><div class="w-8 h-8 rounded-full bg-christmas-cream flex items-center justify-center text-christmas-gold"><i class="fas fa-calculator text-sm"></i></div><h3 class="font-bold text-christmas-dark">匯率換算</h3></div>
+                    <div class="space-y-3">
+                        <div class="flex items-center justify-between bg-gray-50 p-2 rounded-xl border border-gray-100"><div class="flex items-center space-x-2"><span class="font-bold text-christmas-green text-sm w-8">USD</span><input type="number" v-model="rateInputUSD" class="w-20 bg-transparent outline-none font-mono text-lg text-christmas-dark" placeholder="100"></div><div class="text-right"><span class="text-xs text-gray-400 mr-1">≈ TWD</span><span class="font-bold text-christmas-dark text-lg">{{ (rateInputUSD * 31.5).toLocaleString() }}</span></div></div>
+                        <div class="flex items-center justify-between bg-gray-50 p-2 rounded-xl border border-gray-100"><div class="flex items-center space-x-2"><span class="font-bold text-christmas-red text-sm w-8">CAD</span><input type="number" v-model="rateInputCAD" class="w-20 bg-transparent outline-none font-mono text-lg text-christmas-dark" placeholder="100"></div><div class="text-right"><span class="text-xs text-gray-400 mr-1">≈ TWD</span><span class="font-bold text-christmas-dark text-lg">{{ (rateInputCAD * 23.0).toLocaleString() }}</span></div></div>
+                    </div>
+                </div>
+
+                <!-- PRE-TRIP EXPENSE CARD -->
+                <div class="bg-white rounded-2xl p-5 shadow-card mb-4 border-l-4 border-christmas-red relative overflow-hidden cursor-pointer hover:bg-gray-50 transition-colors" @click="showPreTripModal = true">
+                    <div class="flex items-center justify-between mb-3"><h3 class="font-bold text-lg text-christmas-dark flex items-center"><i class="fas fa-file-invoice-dollar text-christmas-red mr-2"></i> 行前花費</h3><span class="text-xs bg-gray-100 text-gray-500 px-2 py-1 rounded-full flex items-center"><i class="fas fa-eye mr-1"></i> 點擊查看詳情</span></div>
+                    <div class="flex justify-between items-end mt-2"><div class="text-xs text-gray-400">含機票、住宿、租車等</div><div class="text-xl font-display tracking-wider text-christmas-red">NT$ {{ Math.round(preTripTotal).toLocaleString() }}</div></div>
+                </div>
+
+                <div class="bg-gradient-to-r from-christmas-green to-[#4A6C6F] rounded-2xl p-6 text-white shadow-lg mb-6 text-center"><p class="text-sm opacity-80 mb-1">旅途中花費 (折合台幣)</p><h2 class="text-4xl font-display tracking-widest">NT$ {{ Math.round(totalExpenseTWD).toLocaleString() }}</h2></div>
+                <div class="space-y-3 pb-24">
+                    <div v-for="(exp, idx) in expenses" :key="idx" class="bg-white rounded-xl p-4 shadow-sm relative">
+                        <div class="flex justify-between items-start">
+                            <div class="flex items-center space-x-3"><div class="w-10 h-10 rounded-full bg-gray-50 flex items-center justify-center text-christmas-red"><i :class="getCategoryIcon(exp.category)"></i></div><div><p class="font-bold text-christmas-dark">{{ exp.name }}</p><p class="text-xs text-gray-400">{{ exp.date }} · {{ exp.payment }}</p><p v-if="exp.note" class="text-xs text-gray-500 mt-1">{{ exp.note }}</p></div></div>
+                            <div class="text-right"><p class="font-bold text-christmas-dark">NT$ {{ Math.round(exp.currency === 'TWD' ? exp.amount : (exp.currency === 'USD' ? exp.amount * 31.5 : exp.amount * 23)).toLocaleString() }}</p><span class="text-[10px] bg-gray-100 text-gray-500 px-2 py-0.5 rounded-full">{{ exp.payer }} 付款</span></div>
+                        </div>
+                        <button @click="deleteExpense(idx)" class="absolute -top-2 -right-2 bg-red-100 text-red-400 rounded-full w-6 h-6 flex items-center justify-center shadow-sm opacity-0 group-hover:opacity-100 transition-opacity" style="opacity: 1;"><i class="fas fa-times text-xs"></i></button>
+                    </div>
+                </div>
+                <button @click="openExpenseModal" class="fixed bottom-6 left-1/2 transform -translate-x-1/2 w-12 h-12 bg-christmas-red text-white rounded-full shadow-2xl flex items-center justify-center text-xl hover:bg-[#B85C5C] transition-colors z-20"><i class="fas fa-plus"></i></button>
+            </div>
+        </main>
+
+        <!-- Pre-Trip Expense Modal (EDITABLE) -->
+        <div v-if="showPreTripModal" class="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm p-4">
+            <div class="bg-white rounded-3xl w-full max-w-lg p-6 shadow-2xl animate-fade-in-up overflow-y-auto max-h-[90vh]">
+                <div class="flex justify-between items-center mb-4 border-b border-gray-100 pb-2">
+                    <h3 class="font-bold text-xl text-christmas-dark">行前花費明細</h3>
+                    <button @click="showPreTripModal = false" class="text-gray-400 hover:text-gray-600"><i class="fas fa-times text-xl"></i></button>
+                </div>
+                
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <!-- Joseph's Column -->
+                    <div class="bg-[#F0F4F8] rounded-xl p-4">
+                        <div class="flex items-center mb-3"><div class="w-8 h-8 rounded-full bg-white flex items-center justify-center text-[#5A7D9A] mr-2 font-bold text-xs shadow-sm">J</div><h4 class="font-bold text-[#5A7D9A]">Joseph 付款</h4></div>
+                        <div class="space-y-3 text-xs">
+                            <div v-for="(item, idx) in josephPreTrip" :key="idx" class="flex justify-between items-center border-b border-blue-100 pb-1 last:border-0 group">
+                                <div class="flex-1 min-w-0 mr-2">
+                                    <input v-model="item.name" class="edit-input font-medium text-gray-700 truncate">
+                                    <div class="flex items-center mt-0.5">
+                                        <select v-model="item.currency" class="text-[10px] text-gray-400 bg-transparent outline-none mr-1">
+                                            <option value="USD">USD</option><option value="CAD">CAD</option><option value="TWD">TWD</option>
+                                        </select>
+                                        <input type="number" v-model="item.originalAmount" class="edit-input text-[10px] text-gray-400 w-12">
+                                    </div>
+                                    <!-- Payer Switcher -->
+                                    <select v-model="item.payer" class="text-[10px] text-blue-300 bg-transparent outline-none mt-0.5"><option value="Joseph">Joseph</option><option value="Kristy">轉給 Kristy</option></select>
+                                </div>
+                                <div class="text-right">
+                                    <div class="font-bold text-gray-600">{{ Math.round(item.twd).toLocaleString() }}</div>
+                                    <button @click="deletePreTripItem(item)" class="text-gray-300 hover:text-red-400 ml-1 opacity-0 group-hover:opacity-100 transition-opacity"><i class="fas fa-trash-alt text-[10px]"></i></button>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="mt-3 pt-2 border-t border-gray-200 text-right"><span class="text-[10px] text-gray-400 mr-2">Joseph 總計</span><span class="text-base font-bold text-[#5A7D9A]">NT$ {{ Math.round(josephTotal).toLocaleString() }}</span></div>
+                    </div>
+
+                    <!-- Kristy's Column -->
+                    <div class="bg-[#FFF0F3] rounded-xl p-4">
+                        <div class="flex items-center mb-3"><div class="w-8 h-8 rounded-full bg-white flex items-center justify-center text-[#D68C94] mr-2 font-bold text-xs shadow-sm">K</div><h4 class="font-bold text-[#D68C94]">Kristy 付款</h4></div>
+                         <div class="space-y-3 text-xs">
+                            <div v-for="(item, idx) in kristyPreTrip" :key="idx" class="flex justify-between items-center border-b border-pink-100 pb-1 last:border-0 group">
+                                <div class="flex-1 min-w-0 mr-2">
+                                    <input v-model="item.name" class="edit-input font-medium text-gray-700 truncate">
+                                    <div class="flex items-center mt-0.5">
+                                        <select v-model="item.currency" class="text-[10px] text-gray-400 bg-transparent outline-none mr-1">
+                                            <option value="USD">USD</option><option value="CAD">CAD</option><option value="TWD">TWD</option>
+                                        </select>
+                                        <input type="number" v-model="item.originalAmount" class="edit-input text-[10px] text-gray-400 w-12">
+                                    </div>
+                                    <!-- Payer Switcher -->
+                                    <select v-model="item.payer" class="text-[10px] text-pink-300 bg-transparent outline-none mt-0.5"><option value="Kristy">Kristy</option><option value="Joseph">轉給 Joseph</option></select>
+                                </div>
+                                <div class="text-right">
+                                    <div class="font-bold text-gray-600">{{ Math.round(item.twd).toLocaleString() }}</div>
+                                    <button @click="deletePreTripItem(item)" class="text-gray-300 hover:text-red-400 ml-1 opacity-0 group-hover:opacity-100 transition-opacity"><i class="fas fa-trash-alt text-[10px]"></i></button>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="mt-3 pt-2 border-t border-pink-200 text-right"><span class="text-[10px] text-pink-400 mr-2">Kristy 總計</span><span class="text-base font-bold text-[#D68C94]">NT$ {{ Math.round(kristyTotal).toLocaleString() }}</span></div>
+                    </div>
+                </div>
+                
+                <div class="mt-6 bg-gray-50 rounded-xl p-4 flex justify-between items-center"><span class="font-bold text-gray-500 text-sm">行前總支出</span><span class="text-xl font-display tracking-widest text-christmas-red">NT$ {{ Math.round(preTripTotal).toLocaleString() }}</span></div>
+                
+                <!-- Add New Item Form -->
+                <div class="mt-6 pt-4 border-t border-gray-100">
+                    <h4 class="text-sm font-bold text-christmas-dark mb-3">新增行前花費</h4>
+                    <div class="space-y-3">
+                        <div class="grid grid-cols-2 gap-2">
+                            <input v-model="preTripForm.name" placeholder="項目名稱" class="w-full bg-gray-50 p-2 rounded-lg border border-gray-200 outline-none text-xs">
+                            <select v-model="preTripForm.payer" class="w-full bg-gray-50 p-2 rounded-lg border border-gray-200 outline-none text-xs"><option value="Joseph">Joseph</option><option value="Kristy">Kristy</option></select>
+                        </div>
+                        <div class="grid grid-cols-3 gap-2">
+                            <select v-model="preTripForm.currency" class="col-span-1 w-full bg-gray-50 p-2 rounded-lg border border-gray-200 outline-none text-xs"><option value="USD">USD</option><option value="TWD">TWD</option><option value="CAD">CAD</option></select>
+                            <input v-model="preTripForm.amount" type="number" placeholder="金額" class="col-span-2 w-full bg-gray-50 p-2 rounded-lg border border-gray-200 outline-none text-xs">
+                        </div>
+                        <button @click="addPreTripExpense" class="w-full bg-christmas-green text-white py-2 rounded-lg text-xs font-bold hover:bg-[#4A6C6F] transition-colors">新增至列表</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Other Modals -->
+        <div v-if="showModal" class="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm p-4">
+            <div class="bg-white rounded-3xl w-full max-w-sm p-6 shadow-2xl animate-fade-in-up overflow-y-auto max-h-[90vh]">
+                <h3 class="font-display text-2xl text-christmas-red mb-4">{{ isEditing ? '編輯行程' : '新增行程' }}</h3>
+                <div class="space-y-3">
+                    <label class="block text-xs font-bold text-gray-500 mb-1">行程類型</label><select v-model="modalForm.category" class="w-full bg-gray-50 p-3 rounded-xl border border-gray-200 outline-none"><option value="attraction">🎡 景點</option><option value="hotel">🏨 住宿</option><option value="food">🍽️ 美食</option><option value="shopping">🛍️ 購物</option><option value="flight">✈️ 航班</option><option value="car">🚗 租車</option><option value="other">🔖 其他</option></select>
+                    <label class="block text-xs font-bold text-gray-500 mb-1">名稱</label><input v-model="modalForm.name" placeholder="行程名稱" class="w-full bg-gray-50 p-3 rounded-xl border border-gray-200 outline-none">
+                    <div class="grid grid-cols-2 gap-2"><div><label class="block text-xs font-bold text-gray-500 mb-1">前往此景點的交通方式</label><select v-model="modalForm.transportType" class="w-full bg-gray-50 p-3 rounded-xl border border-gray-200 outline-none"><option value="car">🚗 開車</option><option value="walk">🚶 步行</option><option value="bus">🚌 公車/捷運</option><option value="train">🚈 輕軌</option><option value="plane">✈️ 飛機</option></select></div><div><label class="block text-xs font-bold text-gray-500 mb-1">預估交通時間</label><input v-model="modalForm.travelTime" placeholder="例: 15 min" class="w-full bg-gray-50 p-3 rounded-xl border border-gray-200 outline-none"></div></div>
+                    <label class="block text-xs font-bold text-gray-500 mb-1">時間 (行程開始)</label><input v-model="modalForm.time" placeholder="時間 (例如: 10:00)" class="w-full bg-gray-50 p-3 rounded-xl border border-gray-200 outline-none">
+                    <label class="block text-xs font-bold text-gray-500 mb-1">門票資訊</label><input v-model="modalForm.ticket" placeholder="門票資訊 (選填)" class="w-full bg-gray-50 p-3 rounded-xl border border-gray-200 outline-none">
+                    <label class="block text-xs font-bold text-gray-500 mb-1">備註</label><textarea v-model="modalForm.note" placeholder="備註 / 特色" class="w-full bg-gray-50 p-3 rounded-xl border border-gray-200 outline-none h-24"></textarea>
+                </div>
+                <div class="flex space-x-3 mt-6"><button v-if="isEditing" @click="confirmDelete" class="flex-1 bg-red-100 text-red-500 py-3 rounded-xl font-bold">刪除</button><button @click="closeModal" class="flex-1 bg-gray-100 text-gray-500 py-3 rounded-xl font-bold">取消</button><button @click="saveItem" class="flex-1 bg-christmas-green text-white py-3 rounded-xl font-bold">儲存</button></div>
+            </div>
+        </div>
+        <div v-if="showExpenseModal" class="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm p-4">
+            <div class="bg-white rounded-3xl w-full max-w-sm p-6 shadow-2xl animate-fade-in-up overflow-y-auto max-h-[90vh]">
+                <h3 class="font-display text-2xl text-christmas-green mb-4">記一筆</h3>
+                <div class="space-y-3">
+                    <label class="block text-xs font-bold text-gray-500 mb-1">類別</label><select v-model="expenseForm.category" class="w-full bg-gray-50 p-3 rounded-xl border border-gray-200 outline-none"><option value="transport">交通</option><option value="food">飲食</option><option value="hotel">住宿</option><option value="ticket">門票</option><option value="shopping">購物</option><option value="other">其他</option></select>
+                    <label class="block text-xs font-bold text-gray-500 mb-1">項目名稱</label><input v-model="expenseForm.name" placeholder="例如：午餐、地鐵票" class="w-full bg-gray-50 p-3 rounded-xl border border-gray-200 outline-none">
+                    <label class="block text-xs font-bold text-gray-500 mb-1">日期</label><input type="date" v-model="expenseForm.date" class="w-full bg-gray-50 p-3 rounded-xl border border-gray-200 outline-none">
+                    <div class="grid grid-cols-3 gap-2"><div class="col-span-1"><label class="block text-xs font-bold text-gray-500 mb-1">幣別</label><select v-model="expenseForm.currency" class="w-full bg-gray-50 p-3 rounded-xl border border-gray-200 outline-none"><option value="USD">USD</option><option value="TWD">TWD</option><option value="CAD">CAD</option></select></div><div class="col-span-2"><label class="block text-xs font-bold text-gray-500 mb-1">金額</label><input v-model="expenseForm.amount" type="number" class="w-full bg-gray-50 p-3 rounded-xl border border-gray-200 outline-none"></div></div>
+                    <div class="grid grid-cols-2 gap-2"><div><label class="block text-xs font-bold text-gray-500 mb-1">付款方式</label><select v-model="expenseForm.payment" class="w-full bg-gray-50 p-3 rounded-xl border border-gray-200 outline-none"><option value="現金">現金</option><option value="信用卡">信用卡</option></select></div><div><label class="block text-xs font-bold text-gray-500 mb-1">誰付錢</label><select v-model="expenseForm.payer" class="w-full bg-gray-50 p-3 rounded-xl border border-gray-200 outline-none"><option value="Kirsty">Kirsty</option><option value="Joseph">Joseph</option></select></div></div>
+                    <label class="block text-xs font-bold text-gray-500 mb-1">備註</label><textarea v-model="expenseForm.note" placeholder="備註..." class="w-full bg-gray-50 p-3 rounded-xl border border-gray-200 outline-none h-20"></textarea>
+                </div>
+                <div class="flex space-x-3 mt-6"><button @click="showExpenseModal = false" class="flex-1 bg-gray-100 text-gray-500 py-3 rounded-xl font-bold">取消</button><button @click="saveExpense" class="flex-1 bg-christmas-gold text-white py-3 rounded-xl font-bold">新增</button></div>
+            </div>
+        </div>
+        <div v-if="showShoppingModal" class="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm p-4">
+            <div class="bg-white rounded-3xl w-full max-w-sm p-6 shadow-2xl">
+                <h3 class="font-display text-2xl text-christmas-gold mb-4">想買什麼?</h3>
+                <div class="space-y-3"><input v-model="shoppingForm.name" class="w-full bg-gray-50 p-3 rounded-xl" placeholder="商品名稱"><div class="relative w-full h-32 bg-gray-100 rounded-xl flex items-center justify-center border-2 border-dashed border-gray-300 cursor-pointer overflow-hidden"><input type="file" @change="handleImageUpload" class="absolute inset-0 opacity-0 cursor-pointer"><img v-if="shoppingForm.image" :src="shoppingForm.image" class="w-full h-full object-cover"><div v-else class="text-center text-gray-400"><i class="fas fa-camera text-2xl mb-1"></i><p class="text-xs">點擊上傳圖片</p></div></div></div>
+                <div class="flex space-x-3 mt-6"><button @click="showShoppingModal = false" class="flex-1 bg-gray-100 text-gray-500 py-3 rounded-xl font-bold">取消</button><button @click="saveShoppingItem" class="flex-1 bg-christmas-gold text-white py-3 rounded-xl font-bold">加入</button></div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const { createApp, ref, computed, reactive, watch } = Vue;
+
+        createApp({
+            setup() {
+                const currentTab = ref('schedule');
+                const selectedDayIndex = ref(0);
+                const showModal = ref(false);
+                const isEditing = ref(false);
+                const editIndex = ref(-1);
+                const activeInfo = ref(null);
+                const rateInputUSD = ref(100);
+                const rateInputCAD = ref(100);
+                const bannerImage = ref('banner.jpeg');
+                const showExpenseModal = ref(false);
+                const showShoppingModal = ref(false);
+                const showLuggageModal = ref(false);
+                const showPreTripModal = ref(false);
+                const newLuggageItem = ref('');
+
+                const modalForm = reactive({ category: 'attraction', name: '', time: '', ticket: '', note: '', transportType: 'car', travelTime: '15 min' });
+                const expenseForm = reactive({ category: 'food', name: '', date: new Date().toISOString().split('T')[0], currency: 'USD', amount: '', payment: '現金', payer: 'Kirsty', note: '' });
+                const shoppingForm = reactive({ name: '', image: null, checked: false });
+                const luggageForm = reactive({ name: '' });
+                const preTripForm = reactive({ name: '', amount: '', currency: 'TWD', payer: 'Joseph' }); 
+
+                const initialLuggage = ['隱形眼鏡', '眼鏡', '墨鏡', '化妝包', '盥洗用品', '行李電子秤', '萬用充電座', '眼罩', '行動電源', '充電器', '相機腳架', '護照', '身分證'].map(name => ({ name, checked: false }));
+                const luggageList = ref(JSON.parse(localStorage.getItem('trip_luggage')) || initialLuggage);
+
+                const initialPreTripExpenses = [
+                    { category: 'hotel', name: 'Warwick Seattle', originalAmount: 475.15, currency: 'USD', payer: 'Joseph' },
+                    { category: 'hotel', name: 'Coast Coal Harbour', originalAmount: 586.48, currency: 'CAD', payer: 'Kristy' },
+                    { category: 'hotel', name: 'Courtyard Portland', originalAmount: 368.88, currency: 'USD', payer: 'Joseph' },
+                    { category: 'hotel', name: 'Holiday Inn Express', originalAmount: 3169, currency: 'TWD', payer: 'Kristy' },
+                    { category: 'hotel', name: 'La Quinta Inn', originalAmount: 118.44, currency: 'USD', payer: 'Joseph' },
+                    { category: 'car', name: '租車', originalAmount: 12639, currency: 'TWD', payer: 'Joseph' },
+                    { category: 'bus', name: '巴士', originalAmount: 5760, currency: 'TWD', payer: 'Kristy' },
+                    { category: 'flight', name: '機票 (Kristy)', originalAmount: 22905, currency: 'TWD', payer: 'Joseph' },
+                    { category: 'flight', name: '機票 (Joseph)', originalAmount: 2725, currency: 'TWD', payer: 'Joseph' },
+                    { category: 'other', name: 'ESTA (Kristy)', originalAmount: 1230, currency: 'TWD', payer: 'Kristy' },
+                    { category: 'other', name: 'ESTA (Joseph)', originalAmount: 1226, currency: 'TWD', payer: 'Joseph' }
+                ];
+                const preTripExpenses = ref(JSON.parse(localStorage.getItem('trip_pre_expenses')) || initialPreTripExpenses);
+
+                watch([preTripExpenses], () => {
+                    localStorage.setItem('trip_pre_expenses', JSON.stringify(preTripExpenses.value));
+                }, { deep: true });
+
+
+                const initialSchedule = [
+                    { date: '2024-12-20', city: 'Taipei/Seattle', items: [
+                        { id: 1, category: 'flight', name: '航班 JX032', time: '20:30', note: '桃園T2 ⮕ 15:05 西雅圖 (10hr 35m)', transportType: 'plane', travelTime: '機場接送' },
+                        { id: 2, category: 'hotel', name: 'Warwick Seattle', time: '16:00 Check-in', note: 'USD $475.15, 訂單: 1658578743', url: 'https://www.google.com/maps/search/?api=1&query=Warwick+Seattle', transportType: 'train', travelTime: '50 min' },
+                        { id: 'new_20_1', category: 'food', name: '全球第一間星巴克', time: '17:30', note: '派克市場內，朝聖！', transportType: 'walk', travelTime: '10 min' },
+                        { id: 'new_20_2', category: 'food', name: '市區走走吃晚餐', time: '18:30', note: '探索西雅圖市區美食', transportType: 'walk', travelTime: '5 min' },
+                        { id: 'back_hotel_20', category: 'hotel', name: 'Warwick Seattle', time: '20:00', note: '回飯店休息', url: 'https://www.google.com/maps/search/?api=1&query=Warwick+Seattle', transportType: 'walk', travelTime: '15 min' }
+                    ]},
+                    { date: '2024-12-21', city: 'Seattle', items: [
+                        { id: 'start_21', category: 'hotel', name: 'Warwick Seattle', time: '08:00', note: '從飯店出發', transportType: 'walk', travelTime: '0 min' },
+                        { id: 6, category: 'attraction', name: '派克市場', time: '09:00', note: '看丟魚秀、吃巧達濃湯', transportType: 'walk', travelTime: '15 min' },
+                        { id: 7, category: 'attraction', name: '口香糖牆', time: '11:00', note: '就在派克市場樓下', transportType: 'walk', travelTime: '2 min' },
+                        { id: 9, category: 'attraction', name: '煤氣公園 (Gas Works Park)', time: '17:00', note: '看西雅圖夜景', transportType: 'car', travelTime: '20 min' },
+                        { id: 'back_hotel_21', category: 'hotel', name: 'Warwick Seattle', time: '20:00', note: '回飯店休息', url: 'https://www.google.com/maps/search/?api=1&query=Warwick+Seattle', transportType: 'car', travelTime: '15 min' }
+                    ]},
+                    { date: '2024-12-22', city: 'Seattle', items: [
+                        { id: 'start_22', category: 'hotel', name: 'Warwick Seattle', time: '09:00', note: '從飯店出發', transportType: 'walk', travelTime: '0 min' },
+                        { id: 8, category: 'attraction', name: '華盛頓大學圖書館', time: '10:00', note: '哈利波特風格 Suzzallo Library', transportType: 'bus', travelTime: '25 min' },
+                        { id: 10, category: 'attraction', name: '太空針塔', time: '14:00', note: '西雅圖地標', transportType: 'train', travelTime: '20 min' },
+                        { id: 11, category: 'attraction', name: 'Kerry Park', time: '16:30', note: '經典拍攝角度，看夕陽/夜景', transportType: 'bus', travelTime: '15 min' },
+                        { id: 'back_hotel_22', category: 'hotel', name: 'Warwick Seattle', time: '18:00', note: '回飯店休息', url: 'https://www.google.com/maps/search/?api=1&query=Warwick+Seattle', transportType: 'bus', travelTime: '20 min' }
+                    ]},
+                    { date: '2024-12-23', city: 'Seattle/Vancouver', items: [
+                        { id: 'start_23', category: 'hotel', name: 'Warwick Seattle', time: '06:45', note: '從飯店出發', transportType: 'car', travelTime: '0 min' },
+                        { id: 'move_van', category: 'car', name: '西雅圖巴士站', time: '07:00', note: '準備搭乘 7:30 巴士前往溫哥華', url: 'https://maps.app.goo.gl/qA5RD3Lj4FErB96h6', transportType: 'bus', travelTime: '4 hr' },
+                        { id: 'arrive_van_station', category: 'other', name: '抵達溫哥華車站', time: '11:30', note: 'Pacific Central Station', url: 'https://maps.app.goo.gl/bY3R4jwReYmuKiA46', transportType: 'car', travelTime: '20 min' },
+                        { id: 12, category: 'hotel', name: 'Coast Coal Harbour', time: '12:00', note: '寄放行李 / Check-in', url: 'https://www.google.com/maps/search/?api=1&query=Coast+Coal+Harbour+Hotel+by+APA', transportType: 'walk', travelTime: '10 min' },
+                        { id: 'van_walk', category: 'attraction', name: '市區走走', time: '14:00', note: '探索溫哥華市區', transportType: 'walk', travelTime: '10 min' },
+                        { id: 'xmas_market', category: 'attraction', name: '加拿大廣場聖誕市集', time: '16:00', note: 'Canada Place 聖誕氣氛', transportType: 'walk', travelTime: '10 min' },
+                        { id: 'back_hotel_23', category: 'hotel', name: 'Coast Coal Harbour', time: '20:00', note: '回飯店休息', url: 'https://www.google.com/maps/search/?api=1&query=Coast+Coal+Harbour+Hotel+by+APA', transportType: 'walk', travelTime: '10 min' }
+                    ]},
+                    { date: '2024-12-24', city: 'Vancouver', items: [
+                        { id: 'start_24', category: 'hotel', name: 'Coast Coal Harbour', time: '10:00', note: '從飯店出發', transportType: 'car', travelTime: '0 min' },
+                        { id: 15, category: 'attraction', name: '卡皮拉諾吊橋公園', time: '10:30', note: '搭免費接駁車前往', transportType: 'bus', travelTime: '30 min' },
+                        { id: 'back_hotel_24', category: 'hotel', name: 'Coast Coal Harbour', time: '15:00', note: '回飯店休息', url: 'https://www.google.com/maps/search/?api=1&query=Coast+Coal+Harbour+Hotel+by+APA', transportType: 'bus', travelTime: '40 min' }
+                    ]},
+                    { date: '2024-12-25', city: 'Vancouver', items: [
+                        { id: 'start_25', category: 'hotel', name: 'Coast Coal Harbour', time: '10:00', note: '從飯店出發', transportType: 'bus', travelTime: '0 min' },
+                        { id: 16, category: 'attraction', name: 'Lighthouse Park', time: '10:30', note: '搭250公車', transportType: 'bus', travelTime: '40 min' },
+                        { id: 17, category: 'attraction', name: 'Stanley Park', time: '14:00', note: '騎腳踏車環公園', transportType: 'bus', travelTime: '30 min' },
+                        { id: 'back_hotel_25', category: 'hotel', name: 'Coast Coal Harbour', time: '17:00', note: '回飯店休息', url: 'https://www.google.com/maps/search/?api=1&query=Coast+Coal+Harbour+Hotel+by+APA', transportType: 'bus', travelTime: '20 min' }
+                    ]},
+                    { date: '2024-12-26', city: 'Vancouver/Portland', items: [
+                        { id: 'start_26', category: 'hotel', name: 'Coast Coal Harbour', time: '06:15', note: '從飯店出發', transportType: 'car', travelTime: '0 min' },
+                        { id: 'bus_station_van', category: 'other', name: '溫哥華巴士站', time: '06:40', note: '準備搭乘 7:00 巴士', url: 'https://maps.app.goo.gl/bY3R4jwReYmuKiA46', transportType: 'bus', travelTime: '3.5 hr' },
+                        { id: 'arrive_uw', category: 'other', name: '抵達西雅圖華盛頓大學', time: '10:30', note: '巴士下車處', url: 'https://maps.app.goo.gl/32WyD5e4XQC6xsxp6', transportType: 'bus', travelTime: '45 min' },
+                        { id: 'pickup_car', category: 'car', name: '前往取車 (Hertz)', time: '11:15', note: '搭公車前往租車點', url: 'https://maps.app.goo.gl/PWZ1HLd4KJXRv4f67', transportType: 'car', travelTime: '4 hr' },
+                        { id: 'drive_portland', category: 'car', name: '開車前往波特蘭', time: '12:00', note: '開始自駕之旅', transportType: 'car', travelTime: '30 min' },
+                        { id: 'portland_walk', category: 'attraction', name: '波特蘭市區走走', time: '16:30', note: '免稅州購物/市區觀光', transportType: 'walk', travelTime: '10 min' },
+                        { id: 18, category: 'hotel', name: 'Courtyard Portland', time: '18:00', note: 'Check-in', url: 'https://www.google.com/maps/search/?api=1&query=Courtyard+by+Marriott+Portland+City+Center', transportType: 'walk', travelTime: '10 min' }
+                    ]},
+                    { date: '2024-12-27', city: 'Portland', items: [
+                        { id: 'start_27', category: 'hotel', name: 'Courtyard Portland', time: '10:00', note: '從飯店出發', transportType: 'bus', travelTime: '0 min' },
+                        { id: 'outlets', category: 'shopping', name: 'Woodburn Premium Outlets', time: '10:30', note: '免稅購物天堂', transportType: 'car', travelTime: '45 min' },
+                        { id: 'vista_house', category: 'attraction', name: 'Vista House at Crown Point', time: '15:30', note: '哥倫比亞河峽谷景觀', transportType: 'car', travelTime: '50 min' },
+                        { id: 'back_hotel_27', category: 'hotel', name: 'Courtyard Portland', time: '18:00', note: '回飯店休息', url: 'https://www.google.com/maps/search/?api=1&query=Courtyard+by+Marriott+Portland+City+Center', transportType: 'car', travelTime: '40 min' }
+                    ]},
+                    { date: '2024-12-28', city: 'Portland/Ellensburg', items: [
+                         { id: 'start_28', category: 'hotel', name: 'Courtyard Portland', time: '08:00', note: '從飯店出發', transportType: 'car', travelTime: '0 min' },
+                         { id: 21, category: 'attraction', name: 'Rainier National Park', time: '11:00', note: '雷尼爾山國家公園', transportType: 'car', travelTime: '3 hr' },
+                         { id: 22, category: 'hotel', name: 'Holiday Inn Express', time: '17:00', note: 'Ellensburg Check-in', url: 'https://www.google.com/maps/search/?api=1&query=Holiday+Inn+Express+Ellensburg', transportType: 'car', travelTime: '2.5 hr' },
+                         { id: 'cwu', category: 'attraction', name: '中央華盛頓大學', time: '19:00', note: '校園散步', transportType: 'walk', travelTime: '10 min' },
+                         { id: 'back_hotel_28', category: 'hotel', name: 'Holiday Inn Express', time: '20:00', note: '回飯店休息', url: 'https://www.google.com/maps/search/?api=1&query=Holiday+Inn+Express+Ellensburg', transportType: 'walk', travelTime: '10 min' }
+                    ]},
+                    { date: '2024-12-29', city: 'Leavenworth', items: [
+                        { id: 'start_29', category: 'hotel', name: 'Holiday Inn Express', time: '09:00', note: '從飯店出發', transportType: 'car', travelTime: '0 min' },
+                        { id: 23, category: 'attraction', name: '德國村 (Leavenworth)', time: '10:30', note: '巴伐利亞風情小鎮', transportType: 'car', travelTime: '1.5 hr' },
+                         { id: 24, category: 'hotel', name: 'La Quinta Inn', time: '18:00', note: 'Lynnwood Check-in (返回西雅圖)', url: 'https://www.google.com/maps/search/?api=1&query=La+Quinta+Inn+by+Wyndham+Lynnwood', transportType: 'car', travelTime: '2 hr' }
+                    ]},
+                    { date: '2024-12-30', city: 'Seattle', items: [
+                        { id: 'start_30', category: 'hotel', name: 'La Quinta Inn', time: '09:00', note: '從飯店出發', transportType: 'car', travelTime: '0 min' },
+                        { id: 25, category: 'attraction', name: 'Boeing Future of Flight', time: '09:30', note: '參觀波音工廠', transportType: 'car', travelTime: '15 min' },
+                        { id: 26, category: 'attraction', name: 'The Museum of Flight', time: '14:00', note: '航空博物館', transportType: 'car', travelTime: '40 min' },
+                        { id: 27, category: 'car', name: 'Hertz 還車', time: '21:00', note: 'Tacoma Airport (SEA)', transportType: 'car', travelTime: '15 min' },
+                        { id: 28, category: 'flight', name: '航班 JX031', time: '23:45', note: '西雅圖 ⮕ 桃園', transportType: 'plane', travelTime: '登機前' }
+                    ]}
+                ];
+
+                const schedule = ref(JSON.parse(localStorage.getItem('trip_schedule')) || initialSchedule);
+                const shoppingList = ref(JSON.parse(localStorage.getItem('trip_shopping')) || []);
+                const expenses = ref(JSON.parse(localStorage.getItem('trip_expenses')) || []);
+
+                watch([schedule, shoppingList, expenses, luggageList], () => {
+                    localStorage.setItem('trip_schedule', JSON.stringify(schedule.value));
+                    localStorage.setItem('trip_shopping', JSON.stringify(shoppingList.value));
+                    localStorage.setItem('trip_expenses', JSON.stringify(expenses.value));
+                    localStorage.setItem('trip_luggage', JSON.stringify(luggageList.value));
+                }, { deep: true });
+
+                // Helper to calculate TWD amount based on currency
+                const calculateTWD = (item) => {
+                    const amount = parseFloat(item.originalAmount) || 0;
+                    if (item.currency === 'USD') return amount * 31.5;
+                    if (item.currency === 'CAD') return amount * 23.0;
+                    return amount;
+                };
+
+                // Process Pre-trip data for display (Reactive)
+                const processedPreTrip = computed(() => preTripExpenses.value.map(item => ({
+                    ...item,
+                    twd: calculateTWD(item)
+                })));
+
+                const josephPreTrip = computed(() => processedPreTrip.value.filter(item => item.payer === 'Joseph'));
+                const kristyPreTrip = computed(() => processedPreTrip.value.filter(item => item.payer === 'Kristy'));
+
+                const josephTotal = computed(() => josephPreTrip.value.reduce((sum, item) => sum + item.twd, 0));
+                const kristyTotal = computed(() => kristyPreTrip.value.reduce((sum, item) => sum + item.twd, 0));
+                const preTripTotal = computed(() => josephTotal.value + kristyTotal.value);
+
+                // Methods for Pre-trip Expenses
+                const addPreTripExpense = () => {
+                    if(!preTripForm.name || !preTripForm.amount) return;
+                    preTripExpenses.value.push({
+                        category: 'other', // Default category
+                        name: preTripForm.name,
+                        originalAmount: parseFloat(preTripForm.amount),
+                        currency: preTripForm.currency,
+                        payer: preTripForm.payer
+                    });
+                    // Reset form
+                    preTripForm.name = '';
+                    preTripForm.amount = '';
+                };
+
+                const deletePreTripItem = (item) => {
+                     const indexToDelete = preTripExpenses.value.findIndex(i => i === item); // Match by object reference
+                     if (indexToDelete > -1) {
+                         if(confirm('確定刪除此行前花費項目？')) {
+                             preTripExpenses.value.splice(indexToDelete, 1);
+                         }
+                     }
+                };
+
+
+                const infoItems = [
+                    { id: 'bus', title: '巴士資訊', icon: 'fas fa-bus', content: '' }, 
+                    { id: 'flight', title: '航班資訊', icon: 'fas fa-plane', content: '' },
+                    { id: 'hotel', title: '住宿列表', icon: 'fas fa-hotel', content: '' },
+                    { id: 'car', title: '租車資訊', icon: 'fas fa-car', content: '' }
+                ];
+
+                const hotelData = [
+                    { date: '12/20-12/23', name: 'Warwick Seattle', address: 'Seattle, Washington', price: 'USD $475.15', chargeDate: '12/15', cancelDate: '12/17', confirmId: '8555900', orderId: 'AGD 1658578743', link: 'https://drive.google.com/file/d/1DCyQxQMs9HF9axThIjb6vR621L3BRaBw/view?usp=drive_link' },
+                    { date: '12/23-12/26', name: 'Coast Coal Harbour Hotel by APA', address: 'Vancouver, British Columbia', price: 'CAD $586.48', chargeDate: '12/19', cancelDate: '12/20', confirmId: '-', orderId: 'AGD 1658595539', link: 'https://drive.google.com/file/d/1nsfSaY742erZp5oYyjJz7qK8ypj1bpPI/view?usp=drive_link' },
+                    { date: '12/26-12/28', name: 'Courtyard by Marriott Portland City Center', address: 'Portland, Oregon', price: 'USD $368.88', chargeDate: '12/25', cancelDate: '12/26', confirmId: '96565225', orderId: 'AGD 1661744654', link: 'https://drive.google.com/file/d/1a8wA2V7xMjt-Hxa5JFqWLQvDvJDFDLSd/view?usp=drive_link' },
+                    { date: '12/28-12/29', name: 'Holiday Inn Express Ellensburg by IHG', address: 'Ellensburg, Washington', price: 'TWD $3,169', chargeDate: '12/21', cancelDate: '12/21', confirmId: '24054197', orderId: 'Trip 1616325301312491', link: 'https://drive.google.com/file/d/1IO3oBkpQECycXx8CEcZYcK3YOZg25LoD/view?usp=drive_link' },
+                    { date: '12/29-12/30', name: 'La Quinta Inn by Wyndham Lynnwood', address: 'Lynnwood, Washington', price: 'USD $118.44', chargeDate: '12/26', cancelDate: '12/28', confirmId: '89392EE081237', orderId: 'AGD 1663497707', link: 'https://drive.google.com/file/d/1-hVqOR9us_1pcziI2_2bMkN11tI3-CQF/view?usp=drive_link' }
+                ];
+
+                const tabs = [
+                    { id: 'schedule', icon: 'fas fa-calendar-alt' },
+                    { id: 'info', icon: 'fas fa-info' },
+                    { id: 'shopping', icon: 'fas fa-shopping-basket' },
+                    { id: 'expense', icon: 'fas fa-dollar-sign' },
+                    { id: 'luggage', icon: 'fas fa-suitcase-rolling' }
+                ];
+
+                const currentDaySchedule = computed(() => schedule.value[selectedDayIndex.value]);
+                const currentCity = computed(() => currentDaySchedule.value?.city || 'Unknown');
+                const currentDateDisplay = computed(() => {
+                    const date = new Date(currentDaySchedule.value.date);
+                    return `${date.getMonth() + 1}/${date.getDate()} ${['Sun','Mon','Tue','Wed','Thu','Fri','Sat'][date.getDay()]}`;
+                });
+                // Revised Total Calculation: Convert ALL to TWD
+                const totalExpenseTWD = computed(() => {
+                    return expenses.value.reduce((sum, item) => {
+                        const val = parseFloat(item.amount) || 0;
+                        if (item.currency === 'USD') return sum + val * 31.5;
+                        if (item.currency === 'CAD') return sum + val * 23.0;
+                        return sum + val;
+                    }, 0);
+                });
+                
+                const currentWeather = computed(() => {
+                    const city = currentCity.value;
+                    if (city.includes('Seattle') || city.includes('Vancouver')) return { temp: 5, feelsLike: 2, icon: 'fas fa-cloud-rain' };
+                    if (city.includes('Portland')) return { temp: 7, feelsLike: 5, icon: 'fas fa-cloud' };
+                    return { temp: 2, feelsLike: -1, icon: 'fas fa-snowflake' };
+                });
+
+                const getDayName = (dateStr) => { const date = new Date(dateStr); return ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'][date.getDay()]; };
+                const getDayNumber = (dateStr) => new Date(dateStr).getDate();
+                const getCategoryColor = (cat) => { const map = { attraction: 'bg-christmas-red', hotel: 'bg-christmas-green', food: 'bg-christmas-gold', shopping: 'bg-christmas-red', flight: 'bg-christmas-dark', car: 'bg-christmas-gold', other: 'bg-gray-400' }; return map[cat] || 'bg-gray-400'; };
+                const getCategoryIcon = (cat) => { const map = { attraction: 'fas fa-camera', hotel: 'fas fa-bed', food: 'fas fa-utensils', shopping: 'fas fa-shopping-bag', flight: 'fas fa-plane', car: 'fas fa-car', transport: 'fas fa-bus', other: 'fas fa-tag', ticket: 'fas fa-ticket-alt' }; return map[cat] || 'fas fa-circle'; };
+                const getTransportIcon = (type) => { const map = { walk: 'fas fa-walking', car: 'fas fa-car', bus: 'fas fa-bus', train: 'fas fa-train', plane: 'fas fa-plane' }; return map[type] || 'fas fa-arrow-down'; };
+
+                const openMap = (query, url) => {
+                    if (url) { window.open(url, '_blank'); } else { window.open(`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(query)}`, '_blank'); }
+                };
+                
+                const handleImageError = (e) => { e.target.src = "https://images.unsplash.com/photo-1544967082-d9d3f42663a0?ixlib=rb-1.2.1&auto=format&fit=crop&w=1920&q=80"; };
+
+                const openAddModal = () => { isEditing.value = false; Object.assign(modalForm, { category: 'attraction', name: '', time: '', ticket: '', note: '', transportType: 'walk', travelTime: '15 min' }); showModal.value = true; };
+                const editItem = (item, index) => { isEditing.value = true; editIndex.value = index; Object.assign(modalForm, item); showModal.value = true; };
+                const closeModal = () => { showModal.value = false; editIndex.value = -1; };
+                const confirmDelete = () => { if (confirm('確定要刪除這個行程嗎？')) { schedule.value[selectedDayIndex.value].items.splice(editIndex.value, 1); closeModal(); } };
+                const saveItem = () => {
+                    const newItem = { ...modalForm, id: Date.now() };
+                    if (isEditing.value) { schedule.value[selectedDayIndex.value].items[editIndex.value] = newItem; } else { schedule.value[selectedDayIndex.value].items.push(newItem); }
+                    closeModal();
+                };
+                
+                const moveItem = (index, direction) => {
+                    const items = schedule.value[selectedDayIndex.value].items;
+                    const newIndex = index + direction;
+                    if (newIndex >= 0 && newIndex < items.length) { [items[index], items[newIndex]] = [items[newIndex], items[index]]; }
+                };
+
+                const openExpenseModal = () => { 
+                    expenseForm.date = new Date().toISOString().split('T')[0]; 
+                    showExpenseModal.value = true; 
+                };
+                const saveExpense = () => { 
+                    if (!expenseForm.name || !expenseForm.amount) {
+                        alert('請輸入項目名稱和金額');
+                        return;
+                    }
+                    expenses.value.unshift({ ...expenseForm }); 
+                    showExpenseModal.value = false; 
+                    Object.assign(expenseForm, { name: '', amount: '', category: 'food', currency: 'USD', payment: '現金', payer: 'Kirsty', note: '' }); 
+                };
+                const deleteExpense = (index) => { if(confirm('刪除這筆花費?')) expenses.value.splice(index, 1); };
+
+                const openShoppingModal = () => { shoppingForm.name = ''; shoppingForm.image = null; showShoppingModal.value = true; };
+                const handleImageUpload = (event) => {
+                    const file = event.target.files[0];
+                    if (file) { const reader = new FileReader(); reader.onload = (e) => shoppingForm.image = e.target.result; reader.readAsDataURL(file); }
+                };
+                const saveShoppingItem = () => { shoppingList.value.push({ ...shoppingForm }); showShoppingModal.value = false; };
+                const deleteShoppingItem = (index) => { if(confirm('刪除商品?')) shoppingList.value.splice(index, 1); };
+
+                const saveLuggageItemInline = () => {
+                    if (newLuggageItem.value.trim()) {
+                        luggageList.value.push({ name: newLuggageItem.value, checked: false });
+                        newLuggageItem.value = '';
+                    }
+                };
+
+                const deleteLuggageItem = (index) => {
+                    if (confirm('刪除此物品?')) luggageList.value.splice(index, 1);
+                };
+
+
+                return {
+                    currentTab, tabs, schedule, selectedDayIndex, currentDaySchedule, 
+                    currentCity, currentDateDisplay, currentWeather, infoItems, activeInfo, rateInputUSD, rateInputCAD,
+                    shoppingList, expenses, totalExpenseTWD, bannerImage, hotelData, luggageList, newLuggageItem,
+                    showModal, modalForm, isEditing, openAddModal, editItem, closeModal, confirmDelete, saveItem, moveItem,
+                    openMap, getDayName, getDayNumber, getCategoryColor, getCategoryIcon, getTransportIcon, handleImageError,
+                    showExpenseModal, expenseForm, openExpenseModal, saveExpense, deleteExpense,
+                    showShoppingModal, shoppingForm, openShoppingModal, handleImageUpload, saveShoppingItem, deleteShoppingItem,
+                    saveLuggageItemInline, deleteLuggageItem,
+                    showPreTripModal, josephPreTrip, kristyPreTrip, josephTotal, kristyTotal, preTripTotal,
+                    preTripForm, addPreTripExpense, deletePreTripItem, calculateTWD
+                };
+            }
+        }).mount('#app');
+    </script>
+</body>
+</html>
